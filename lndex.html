@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🔍 누가 본 것이 맞을까? - 빛 추리퀴즈</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --dark: #1A1A2E;
+  --yellow: #FFD93D;
+  --accent: #E94560;
+  --blue: #1F6FB5;
+  --green: #2E8B3B;
+  --light-gray: #F2F2F5;
+}
+
+html, body {
+  margin: 0; padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', '맑은 고딕', Malgun Gothic, sans-serif;
+  background: #ECECF0;
+  color: #222;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+}
+
+.container { max-width: 820px; margin: 0 auto; padding: 12px; }
+
+/* === 헤더 === */
+.banner {
+  background: var(--dark); color: white;
+  padding: 22px 26px; border-radius: 16px; margin-bottom: 14px;
+  box-shadow: 0 6px 18px rgba(26,26,46,0.15);
+}
+.banner-tag { color: var(--yellow); font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
+.banner-title { font-size: 30px; font-weight: 800; margin: 6px 0 4px; line-height: 1.2; }
+.banner-title span { color: var(--yellow); }
+.banner-sub { font-size: 14px; color: #CCC; font-style: italic; margin: 6px 0 0; }
+
+/* === 진행도 === */
+.progress {
+  position: sticky; top: 0;
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  padding: 10px 14px; border-radius: 0 0 12px 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  z-index: 100; margin: -2px -12px 14px;
+}
+.progress-bar { height: 6px; background: #DDD; border-radius: 3px; overflow: hidden; }
+.progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--yellow), var(--accent));
+  border-radius: 3px; transition: width 0.35s;
+}
+.progress-text { font-size: 12px; color: #666; margin-top: 4px; display: flex; justify-content: space-between; }
+.progress-text b { color: var(--accent); }
+
+/* === 카드 === */
+.card {
+  background: white; border-radius: 16px; padding: 18px 20px;
+  margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.card-dark { background: var(--dark); color: white; }
+.card-dark p { margin: 5px 0; font-size: 15px; color: #DDD; }
+.card-title {
+  font-weight: 700; font-size: 17px; margin: 0 0 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-dark .card-title { color: var(--yellow); }
+
+/* === 시뮬레이션 === */
+.sim-svg {
+  width: 100%; height: auto; background: #87CEEB;
+  border-radius: 10px; display: block; transition: background-color 0.3s;
+}
+.light-controls {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 6px; margin-top: 12px;
+}
+.light-btn {
+  padding: 14px 4px; border: 2px solid var(--dark); border-radius: 10px;
+  background: white; font-weight: 700; font-size: 14px; cursor: pointer;
+  transition: all 0.15s; font-family: inherit; color: var(--dark);
+}
+.light-btn:active { transform: scale(0.94); }
+.light-btn.active { background: var(--dark); color: var(--yellow); }
+.tip {
+  margin-top: 10px; padding: 10px 14px;
+  background: var(--light-gray); border-radius: 8px;
+  font-size: 13px; color: #555; line-height: 1.5;
+}
+
+/* === 진술 카드 === */
+.stmt {
+  display: grid; grid-template-columns: 76px 1fr;
+  background: white; border-radius: 12px; overflow: hidden;
+  margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.stmt-badge {
+  background: var(--dark); padding: 14px 6px; text-align: center;
+}
+.stmt-badge .letter {
+  color: var(--yellow); font-weight: 800; font-size: 26px;
+  display: block; line-height: 1;
+}
+.stmt-badge .role { font-size: 11px; color: #DDD; margin-top: 6px; display: block; }
+.stmt-text { padding: 14px 16px; font-size: 15px; line-height: 1.5; color: #333; }
+
+/* === 섹션 헤더 === */
+.section-title {
+  font-size: 21px; font-weight: 800; margin: 26px 0 12px;
+  padding-bottom: 8px; border-bottom: 3px solid var(--dark);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.section-title small {
+  font-size: 13px; color: #888; font-weight: 400;
+  font-style: italic; margin-left: 6px;
+}
+
+/* === 진실 판정 (메인 액션) === */
+.verdict-card {
+  background: white; border-radius: 14px;
+  margin-bottom: 12px; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border: 2px solid #DDD;
+  transition: border-color 0.2s;
+}
+.verdict-card.answered { border-color: var(--green); }
+.verdict-header {
+  display: grid; grid-template-columns: 70px 1fr;
+  align-items: center; background: var(--dark);
+}
+.verdict-header .letter {
+  color: var(--yellow); font-weight: 800; font-size: 30px;
+  text-align: center; padding: 14px 0;
+}
+.verdict-header .role {
+  color: white; font-size: 14px; font-weight: 600; padding: 0 16px;
+}
+.verdict-header .role b { color: var(--yellow); font-size: 16px; display: block; margin-bottom: 2px; }
+.verdict-body { padding: 16px 18px; }
+.verdict-quote {
+  font-size: 14px; color: #555; line-height: 1.5;
+  background: #FAFAF7; padding: 10px 14px; border-radius: 8px;
+  border-left: 3px solid #DDD; margin: 0 0 14px;
+  font-style: italic;
+}
+.tf-row {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.tf-btn {
+  flex: 1; padding: 12px; border-radius: 10px;
+  border: 2px solid #DDD; background: white;
+  font-weight: 700; font-size: 16px; cursor: pointer;
+  font-family: inherit; transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tf-btn:active { transform: scale(0.96); }
+.tf-btn.t-yes { color: var(--green); }
+.tf-btn.t-no { color: var(--accent); }
+.tf-btn.selected.t-yes { background: var(--green); color: white; border-color: var(--green); }
+.tf-btn.selected.t-no { background: var(--accent); color: white; border-color: var(--accent); }
+.reason-label {
+  font-size: 13px; color: #666; margin: 8px 0 6px; font-weight: 600;
+}
+.reason-input {
+  width: 100%; min-height: 70px; padding: 10px 12px;
+  border: 1px solid #DDD; border-radius: 8px;
+  font-family: inherit; font-size: 14px; resize: vertical;
+  line-height: 1.5;
+}
+.reason-input:focus { outline: none; border-color: var(--accent); }
+
+/* === 액션 버튼 === */
+.submit-btn {
+  width: 100%; padding: 18px; margin: 8px 0;
+  background: var(--green); color: white;
+  border: none; border-radius: 14px;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 4px 12px rgba(46,139,59,0.3);
+  transition: all 0.15s;
+}
+.submit-btn:active { transform: scale(0.98); }
+.reset-btn {
+  width: 100%; padding: 12px; margin-bottom: 20px;
+  background: white; color: #888;
+  border: 1px solid #DDD; border-radius: 10px;
+  font-size: 14px; cursor: pointer; font-family: inherit;
+}
+
+/* === 결과 화면 === */
+.result-panel {
+  background: white; border: 3px solid var(--green);
+  border-radius: 16px; padding: 24px; margin-top: 16px;
+  scroll-margin-top: 80px;
+}
+.result-panel h2 {
+  color: var(--green); margin: 0 0 16px;
+  font-size: 22px; display: flex; align-items: center; gap: 8px;
+}
+.report-card {
+  background: var(--light-gray); border-radius: 10px;
+  padding: 12px 16px; margin: 10px 0;
+}
+.report-card .head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+.report-card .head .ltr {
+  width: 36px; height: 36px; background: var(--dark);
+  color: var(--yellow); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 18px;
+}
+.report-card .head .lbl { font-weight: 700; font-size: 14px; color: var(--dark); }
+.report-card .verdict-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 12px;
+  font-size: 12px; font-weight: 700;
+}
+.report-card .vb-yes { background: var(--green); color: white; }
+.report-card .vb-no  { background: var(--accent); color: white; }
+.report-card .vb-empty { background: #BBB; color: white; }
+.report-card .reason-text {
+  font-size: 14px; color: #333; margin: 4px 0 0;
+  white-space: pre-wrap; line-height: 1.5;
+}
+.report-card .reason-text.empty { color: #BBB; font-style: italic; }
+.capture-tip {
+  background: #FFF8DC; border: 1px dashed #C99;
+  padding: 12px 14px; border-radius: 10px;
+  margin-top: 16px; font-size: 13px; color: #555; line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .banner-title { font-size: 24px; }
+  .stmt { grid-template-columns: 60px 1fr; }
+  .stmt-badge .letter { font-size: 22px; }
+  .light-btn { font-size: 13px; padding: 12px 2px; }
+  .verdict-header .letter { font-size: 26px; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.tf-btn.selected { animation: pulse 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ======== 헤더 ======== -->
+  <header class="banner">
+    <div class="banner-tag">🔍 추리노트  │  CASE No. 01</div>
+    <h1 class="banner-title">누가 본 것이 <span>맞을까</span>?</h1>
+    <p class="banner-sub">빛이 사라진 밤, 다섯 명의 목격자. 그 중 거짓말쟁이를 찾아라.</p>
+  </header>
+
+  <!-- ======== 진행도 ======== -->
+  <div class="progress">
+    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    <div class="progress-text">
+      <span>진행도</span>
+      <span><b id="progPct">0%</b> · <span id="progDone">0</span>/<span id="progTotal">10</span></span>
+    </div>
+  </div>
+
+  <!-- ======== 사건 현장 시뮬레이션 ======== -->
+  <div class="card">
+    <h2 class="card-title">🚨 사건 현장 <small style="color:#888;font-size:13px;font-weight:400;">— 빛을 직접 켜고 끄며 관찰해 보세요</small></h2>
+    <svg id="sceneSvg" class="sim-svg" viewBox="0 0 800 380" preserveAspectRatio="xMidYMid meet">
+      <!-- 하늘 -->
+      <rect id="sky" x="0" y="0" width="800" height="230" fill="#87CEEB"/>
+      <!-- 도로 -->
+      <rect id="road" x="0" y="230" width="800" height="150" fill="#9C9C9C"/>
+      <!-- 중앙 노란선 -->
+      <g id="centerLine">
+        <rect class="lineBlock" x="20"  y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="100" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="180" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="260" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="340" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="420" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="500" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="580" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="660" y="298" width="50" height="6" fill="#FFCC33"/>
+        <rect class="lineBlock" x="740" y="298" width="50" height="6" fill="#FFCC33"/>
+      </g>
+
+      <!-- 헬리콥터 B -->
+      <g id="helicopter" transform="translate(640, 55)">
+        <text x="20" y="-18" font-size="16" font-weight="700" fill="#222" class="label">B</text>
+        <ellipse cx="20" cy="14" rx="34" ry="9" fill="#3A3A3A" class="lit"/>
+        <rect x="48" y="9" width="20" height="6" rx="2" fill="#3A3A3A" class="lit"/>
+        <rect x="-14" y="0" width="70" height="2.5" fill="#222" class="lit"/>
+        <line x1="20" y1="14" x2="20" y2="2" stroke="#222" stroke-width="2" class="strokeLit"/>
+      </g>
+
+      <!-- 사람 A (왼쪽 멀리) -->
+      <g class="person" transform="translate(95, 200)">
+        <text x="-5" y="-15" font-size="14" font-weight="700" fill="#222" class="label">A</text>
+        <circle cx="0" cy="0" r="8" fill="none" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="8" x2="0" y2="42" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="18" x2="-11" y2="32" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="18" x2="11" y2="32" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="42" x2="-9" y2="62" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="42" x2="9" y2="62" stroke="#222" stroke-width="2" class="strokeLit"/>
+      </g>
+
+      <!-- 사람 E (왼쪽 노란선 위) -->
+      <g class="person" transform="translate(200, 250)">
+        <text x="-5" y="-18" font-size="14" font-weight="700" fill="#222" class="label">E</text>
+        <circle cx="0" cy="0" r="8" fill="none" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="8" x2="0" y2="45" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="20" x2="-12" y2="35" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="20" x2="12" y2="35" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="45" x2="-10" y2="68" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="45" x2="10" y2="68" stroke="#222" stroke-width="2" class="strokeLit"/>
+      </g>
+
+      <!-- 차 (가운데) -->
+      <g id="car" transform="translate(360, 200)">
+        <circle cx="22"  cy="92" r="13" fill="#1A1A1A" class="lit"/>
+        <circle cx="22"  cy="92" r="5"  fill="#444"    class="lit"/>
+        <circle cx="118" cy="92" r="13" fill="#1A1A1A" class="lit"/>
+        <circle cx="118" cy="92" r="5"  fill="#444"    class="lit"/>
+        <rect id="carBody" x="0" y="50" width="140" height="46" rx="8" fill="#1A4FD0"/>
+        <path id="carRoof" d="M 28 50 L 45 25 L 105 25 L 122 50 Z" fill="#1A4FD0"/>
+        <path id="carWindow" d="M 35 47 L 49 28 L 100 28 L 114 47 Z" fill="#222"/>
+        <line x1="74.5" y1="28" x2="74.5" y2="47" stroke="#1A4FD0" stroke-width="2" class="strokeBlue"/>
+        <rect id="plate" x="40" y="74" width="60" height="14" rx="2" fill="#FFFFFF" stroke="#444" stroke-width="1"/>
+        <text id="plateText" x="70" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#000" font-family="monospace">12가34</text>
+      </g>
+
+      <!-- 사람 D (먼저 그려져서 초소가 머리를 살짝 가림) -->
+      <g class="person" transform="translate(420, 248)">
+        <text x="12" y="3" font-size="14" font-weight="700" fill="#222" class="label">D</text>
+        <circle cx="0" cy="0" r="7" fill="none" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="7" x2="0" y2="35" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="15" x2="-10" y2="26" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="15" x2="10" y2="26" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="35" x2="-8" y2="50" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="35" x2="8" y2="50" stroke="#222" stroke-width="2" class="strokeLit"/>
+      </g>
+
+      <!-- 초소 (D 위에 반투명으로 덮여서 D가 초소 안에 있는 느낌) -->
+      <g id="post" transform="translate(380, 218)">
+        <text x="28" y="-4" font-size="13" font-weight="700" fill="#222" class="label">초소</text>
+        <path d="M 0 18 Q 40 -20 80 18 L 80 82 L 0 82 Z"
+              fill="rgba(200,200,200,0.55)" stroke="#444" stroke-width="1.5" class="postShape"/>
+      </g>
+
+      <!-- 사람 C (오른쪽, 후레쉬) -->
+      <g class="person" transform="translate(720, 235)">
+        <text x="-5" y="-18" font-size="14" font-weight="700" fill="#222" class="label">C</text>
+        <circle cx="0" cy="0" r="8" fill="none" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="8" x2="0" y2="45" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="20" x2="-13" y2="30" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="20" x2="13" y2="30" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="45" x2="-10" y2="68" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <line x1="0" y1="45" x2="10" y2="68" stroke="#222" stroke-width="2" class="strokeLit"/>
+        <rect x="14" y="22" width="14" height="6" fill="#666" class="lit"/>
+      </g>
+    </svg>
+
+    <div class="light-controls">
+      <button class="light-btn active" data-light="white">⚪ 흰빛</button>
+      <button class="light-btn" data-light="yellow">🟡 노란빛</button>
+      <button class="light-btn" data-light="red">🔴 빨간빛</button>
+      <button class="light-btn" data-light="blue">🔵 파란빛</button>
+    </div>
+
+    <div class="tip">
+      💡 <b>실험해 보세요:</b> 위의 4가지 조명 버튼을 차례로 눌러보며, 같은 장면이 빛에 따라 어떻게 달라지는지 관찰하세요. 차, 번호판, 도로, 노란선의 색이 어떻게 바뀌는지 잘 보세요!
+    </div>
+  </div>
+
+  <!-- ======== 사건 개요 ======== -->
+  <div class="card card-dark">
+    <h2 class="card-title">📁 사건 개요</h2>
+    <p>• 도난 차량: <b style="color:#6FA8F5;">파란색 차</b> (흰색 번호판 + 검은색 글씨)</p>
+    <p>• 발견 장소: <b style="color:white;">외곽 시골길</b> · 가로등·달빛 없음, 빛이 완전히 차단된 깜깜한 밤</p>
+    <p>• 목격자: <b style="color:var(--yellow);">5명 (A~E)</b> — 이 중에 <b style="color:var(--accent);">거짓 진술자</b>가 숨어있다.</p>
+  </div>
+
+  <!-- ======== 목격자 진술 ======== -->
+  <h2 class="section-title">🎙️ 목격자 진술 <small>다음날 낮, 탐정의 조사 중</small></h2>
+  <div id="statements"></div>
+
+  <!-- ======== 진실 판정 (메인 액션) ======== -->
+  <h2 class="section-title">⚖️ 진실 판정 <small>각 목격자가 참인지 거짓인지 판단하고 이유를 적어보세요</small></h2>
+  <div id="verdictArea"></div>
+
+  <!-- ======== 결과 정리 ======== -->
+  <button class="submit-btn" onclick="showResult()">📜 내 판정 결과 정리하기</button>
+  <button class="reset-btn" onclick="resetAll()">🔄 처음부터 다시 풀기</button>
+
+  <div class="result-panel" id="resultPanel" style="display:none;">
+    <h2>📜 수사 보고서</h2>
+    <div id="resultContent"></div>
+    <div class="capture-tip">
+      📸 <b>제출 방법:</b> 위 보고서가 보이는 화면을 스크린샷(캡처)하여 선생님이 안내한 곳에 제출하세요.<br>
+      <small style="color:#888;">※ 진행 상황은 자동 저장되어 있어, 페이지를 닫았다 다시 열어도 이어서 풀 수 있습니다.</small>
+    </div>
+  </div>
+
+  <div style="height:40px;"></div>
+
+</div>
+
+<script>
+'use strict';
+
+// ─────────────────────────────────────────────────────
+// 1. 빛-색 계산 (반사 원리)
+// ─────────────────────────────────────────────────────
+const lightChannels = {
+  white:  [1, 1, 1],
+  yellow: [1, 1, 0],
+  red:    [1, 0, 0],
+  blue:   [0, 0, 1],
+};
+
+function parseColor(hex) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  return [
+    parseInt(hex.slice(0, 2), 16),
+    parseInt(hex.slice(2, 4), 16),
+    parseInt(hex.slice(4, 6), 16),
+  ];
+}
+
+function calcColor(light, baseHex) {
+  const [lr, lg, lb] = lightChannels[light];
+  const c = parseColor(baseHex);
+  const TH = 100;
+  const r = (c[0] >= TH && lr === 1) ? c[0] : 0;
+  const g = (c[1] >= TH && lg === 1) ? c[1] : 0;
+  const b = (c[2] >= TH && lb === 1) ? c[2] : 0;
+  return `rgb(${r},${g},${b})`;
+}
+
+const sceneFills = [
+  ['#sky',       '#87CEEB'],
+  ['#road',      '#9C9C9C'],
+  ['#carBody',   '#1A4FD0'],
+  ['#carRoof',   '#1A4FD0'],
+  ['#plate',     '#FFFFFF'],
+  ['#carWindow', '#222222'],
+];
+
+function applyLight(light) {
+  sceneFills.forEach(([sel, base]) => {
+    const el = document.querySelector(sel);
+    if (el) el.setAttribute('fill', calcColor(light, base));
+  });
+  document.querySelectorAll('.lineBlock').forEach(r =>
+    r.setAttribute('fill', calcColor(light, '#FFCC33'))
+  );
+  document.querySelectorAll('.lit').forEach(el =>
+    el.setAttribute('fill', calcColor(light, '#3A3A3A'))
+  );
+  document.querySelectorAll('.strokeLit').forEach(el =>
+    el.setAttribute('stroke', calcColor(light, '#222222'))
+  );
+  document.querySelectorAll('.strokeBlue').forEach(el =>
+    el.setAttribute('stroke', calcColor(light, '#1A4FD0'))
+  );
+  const plateText = document.getElementById('plateText');
+  if (plateText) plateText.setAttribute('fill', calcColor(light, '#000000'));
+  document.querySelectorAll('.label').forEach(t => t.setAttribute('fill', '#222'));
+  document.querySelectorAll('.postShape').forEach(el =>
+    el.setAttribute('stroke', calcColor(light, '#444444'))
+  );
+}
+
+document.querySelectorAll('.light-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.light-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyLight(btn.dataset.light);
+  });
+});
+
+// ─────────────────────────────────────────────────────
+// 2. 목격자 진술
+// ─────────────────────────────────────────────────────
+const witnesses = [
+  { letter: 'A', role: '행인', text: '빛이 전혀 없는 밤이라 깜깜했지만 도로변에 세워진 파란색 차가 보여서 제가 제일 먼저 신고했어요.' },
+  { letter: 'B', role: '헬리콥터 조종사', text: '신고를 받고 그 지역을 흰색 조명으로 비춰 봤더니 정말 파란색 차가 서 있었어요.' },
+  { letter: 'C', role: '경비원', text: '헬리콥터가 사라진 후 제가 노란색 빛이 나는 후레쉬를 비춰 봤는데 그때는 검은색 차가 서 있었어요.' },
+  { letter: 'D', role: '군인', text: '전 불 꺼진 초소 앞에 계속 서 있어서 경비원이 후레쉬를 켰을 때 경비원 얼굴은 봤지만 차는 보지 못했어요.' },
+  { letter: 'E', role: '행인', text: '맞아요. 경비원이 노란색 후레쉬를 비췄을 때 흰색 번호판에 검은색 글씨가 써 있는 걸 봤어요.' },
+];
+
+const stmtBox = document.getElementById('statements');
+witnesses.forEach(w => {
+  const div = document.createElement('div');
+  div.className = 'stmt';
+  div.innerHTML = `
+    <div class="stmt-badge">
+      <span class="letter">${w.letter}</span>
+      <span class="role">${w.role}</span>
+    </div>
+    <div class="stmt-text">"${w.text}"</div>`;
+  stmtBox.appendChild(div);
+});
+
+// ─────────────────────────────────────────────────────
+// 3. 진실 판정 카드 (메인)
+// ─────────────────────────────────────────────────────
+const verdictBox = document.getElementById('verdictArea');
+witnesses.forEach(w => {
+  const div = document.createElement('div');
+  div.className = 'verdict-card';
+  div.dataset.letter = w.letter;
+  div.innerHTML = `
+    <div class="verdict-header">
+      <div class="letter">${w.letter}</div>
+      <div class="role"><b>${w.role}</b>의 진술을 판단해 봅시다</div>
+    </div>
+    <div class="verdict-body">
+      <p class="verdict-quote">"${w.text}"</p>
+      <div class="tf-row">
+        <button class="tf-btn t-yes" data-v="true" data-letter="${w.letter}">✓ 참 (진실)</button>
+        <button class="tf-btn t-no" data-v="false" data-letter="${w.letter}">✗ 거짓</button>
+      </div>
+      <div class="reason-label">📝 그렇게 판단한 이유 (빛의 원리로 설명해 보세요)</div>
+      <textarea class="reason-input" data-letter="${w.letter}"
+        placeholder="예: 빛이 없으면 색을 볼 수 없는데… / 노란빛 아래서 파란 차는… "></textarea>
+    </div>`;
+  verdictBox.appendChild(div);
+});
+
+verdictBox.addEventListener('click', e => {
+  const btn = e.target.closest('.tf-btn');
+  if (!btn) return;
+  const letter = btn.dataset.letter;
+  const card = btn.closest('.verdict-card');
+  card.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  card.classList.add('answered');
+  state.verdicts[letter] = btn.dataset.v;
+  saveState();
+  updateProgress();
+});
+
+verdictBox.addEventListener('input', e => {
+  if (e.target.classList.contains('reason-input')) {
+    state.reasons[e.target.dataset.letter] = e.target.value;
+    saveState();
+    updateProgress();
+  }
+});
+
+// ─────────────────────────────────────────────────────
+// 4. 상태 저장 / 복원
+// ─────────────────────────────────────────────────────
+const state = {
+  verdicts: {},
+  reasons: {},
+};
+
+function saveState() {
+  try { localStorage.setItem('lightQuiz_v2', JSON.stringify(state)); } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('lightQuiz_v2');
+    if (s) {
+      const parsed = JSON.parse(s);
+      Object.assign(state, parsed);
+      Object.entries(state.verdicts).forEach(([letter, v]) => {
+        const btn = verdictBox.querySelector(`.tf-btn[data-letter="${letter}"][data-v="${v}"]`);
+        if (btn) {
+          btn.classList.add('selected');
+          btn.closest('.verdict-card').classList.add('answered');
+        }
+      });
+      Object.entries(state.reasons).forEach(([letter, text]) => {
+        const ta = verdictBox.querySelector(`.reason-input[data-letter="${letter}"]`);
+        if (ta) ta.value = text;
+      });
+    }
+  } catch(e) {}
+}
+
+// ─────────────────────────────────────────────────────
+// 5. 진행도 (5 판정 + 5 이유 = 10)
+// ─────────────────────────────────────────────────────
+function updateProgress() {
+  let done = 0;
+  Object.values(state.verdicts).forEach(v => { if (v) done++; });
+  Object.values(state.reasons).forEach(t => { if (t && t.trim()) done++; });
+  const total = 10;
+  const pct = Math.min(100, Math.round(done / total * 100));
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progPct').textContent = pct + '%';
+  document.getElementById('progDone').textContent = done;
+  document.getElementById('progTotal').textContent = total;
+}
+
+// ─────────────────────────────────────────────────────
+// 6. 결과 보고서
+// ─────────────────────────────────────────────────────
+function showResult() {
+  const panel = document.getElementById('resultPanel');
+  const cont = document.getElementById('resultContent');
+  let html = '';
+
+  witnesses.forEach(w => {
+    const v = state.verdicts[w.letter];
+    const r = state.reasons[w.letter];
+    let badge;
+    if (v === 'true')       badge = '<span class="verdict-badge vb-yes">✓ 참</span>';
+    else if (v === 'false') badge = '<span class="verdict-badge vb-no">✗ 거짓</span>';
+    else                    badge = '<span class="verdict-badge vb-empty">미판정</span>';
+    html += `
+      <div class="report-card">
+        <div class="head">
+          <div class="ltr">${w.letter}</div>
+          <div class="lbl">${w.role}</div>
+          ${badge}
+        </div>
+        <p class="reason-text ${r ? '' : 'empty'}">${r ? escapeHtml(r) : '(이유 미작성)'}</p>
+      </div>`;
+  });
+
+  cont.innerHTML = html;
+  panel.style.display = 'block';
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[m]));
+}
+
+// ─────────────────────────────────────────────────────
+// 7. 초기화 / 리셋
+// ─────────────────────────────────────────────────────
+function resetAll() {
+  if (!confirm('정말 처음부터 다시 풀까요? 지금까지 입력한 내용이 모두 사라집니다.')) return;
+  localStorage.removeItem('lightQuiz_v2');
+  location.reload();
+}
+
+loadState();
+updateProgress();
+applyLight('white');
+</script>
+</body>
+</html>
